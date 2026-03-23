@@ -1,0 +1,11 @@
+#!/usr/bin/env bash
+set -o errexit
+
+if [ "$1" == "--all" ]; then
+  docker cp "$(bin/docker-compose ps -q phpfpm|awk '{print $1}')":/var/www/html/. src/
+  echo "All files copied from container to host."
+else
+  [ -z "$1" ] && echo "Please specify a path to copy from container (ex. vendor)" && exit
+  docker cp "$(bin/docker-compose ps -q phpfpm|awk '{print $1}')":/var/www/html/"$1" src/"$1"
+  echo "\"$1\" has been copied from container to host."
+fi

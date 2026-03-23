@@ -1,0 +1,62 @@
+#!/usr/bin/env bash
+set -o errexit
+
+DOMAIN=${1:-laravel.me}
+
+# shellcheck source=../env/db.env
+source env/db.env
+# shellcheck source=../env/redis.env
+source env/redis.env
+# shellcheck source=../env/laravel.env
+source env/laravel.env
+
+echo "Configuring Laravel .env for Docker environment..."
+
+# Helper function: set a value in .env, uncommenting if necessary
+# If the key exists (commented or not), replace it. If not, append it.
+set_env_value() {
+  local KEY=$1
+  local VALUE=$2
+  # Uncomment the line if commented, then set the value
+  bin/clinotty bash -c "
+    if grep -qE \"^#?\s*${KEY}=\" .env; then
+      sed -i \"s|^#\s*${KEY}=.*|${KEY}=${VALUE}|\" .env
+      sed -i \"s|^${KEY}=.*|${KEY}=${VALUE}|\" .env
+    else
+      echo '${KEY}=${VALUE}' >> .env
+    fi
+  "
+}
+
+# Application settings
+set_env_value "APP_NAME" "${APP_NAME:-Laravel}"
+set_env_value "APP_ENV" "${APP_ENV:-local}"
+set_env_value "APP_DEBUG" "${APP_DEBUG:-true}"
+set_env_value "APP_URL" "https://${DOMAIN}"
+
+# Database configuration (Laravel 13 defaults to sqlite with commented MySQL fields)
+set_env_value "DB_CONNECTION" "mysql"
+set_env_value "DB_HOST" "${MYSQL_HOST}"
+set_env_value "DB_PORT" "3306"
+set_env_value "DB_DATABASE" "${MYSQL_DATABASE}"
+set_env_value "DB_USERNAME" "${MYSQL_USER}"
+set_env_value "DB_PASSWORD" "${MYSQL_PASSWORD}"
+
+# Redis configuration
+set_env_value "REDIS_HOST" "${REDIS_HOST}"
+set_env_value "REDIS_PORT" "${REDIS_PORT}"
+
+# Cache, session, and queue via Redis
+set_env_value "CACHE_STORE" "redis"
+set_env_value "SESSION_DRIVER" "redis"
+set_env_value "QUEUE_CONNECTION" "redis"
+
+# Mail configuration (MailCatcher)
+set_env_value "MAIL_MAILER" "smtp"
+set_env_value "MAIL_HOST" "mailcatcher"
+set_env_value "MAIL_PORT" "1025"
+set_env_value "MAIL_USERNAME" "null"
+set_env_value "MAIL_PASSWORD" "null"
+set_env_value "MAIL_ENCRYPTION" "null"
+
+echo "Laravel .env configured for Docker environment."

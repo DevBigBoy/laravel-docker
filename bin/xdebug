@@ -1,0 +1,14 @@
+#!/usr/bin/env bash
+
+if [ -z "$1" ]; then
+  echo "Current xdebug mode:"
+  bin/clinotty php -r "echo ini_get('xdebug.mode') . PHP_EOL;"
+  echo ""
+  echo "Available modes: off, develop, coverage, debug, gcstats, profile, trace"
+  echo "Usage: bin/xdebug {mode}"
+  exit
+fi
+
+bin/root sed -i "s/xdebug.mode=.*/xdebug.mode=$1/" /usr/local/etc/php/php.ini
+bin/root kill -USR2 1
+echo "Xdebug mode set to $1"

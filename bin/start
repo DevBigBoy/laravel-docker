@@ -1,0 +1,14 @@
+#!/usr/bin/env bash
+set -o errexit
+
+if [ "$1" == "--no-dev" ]; then
+  bin/docker-compose --no-dev up -d --remove-orphans "${@:2}"
+  exit $?
+fi
+
+# Check if volume files exist to avoid creating an empty folder
+VOLUME_LIST=""
+IGNORE_LIST="./src/app ./src/vendor ./src/storage ./src"
+IS_VALID=true
+
+bin/docker-compose up -d --remove-orphans "$@"

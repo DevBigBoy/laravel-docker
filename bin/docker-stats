@@ -1,0 +1,2 @@
+#!/usr/bin/env bash
+docker stats --format "table {{.Name}}\t{{.CPUPerc}}\t{{.MemUsage}}\t{{.MemPerc}}" $(bin/docker-compose ps -q)

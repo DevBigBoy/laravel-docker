@@ -1,0 +1,33 @@
+#!/usr/bin/env bash
+set -o errexit
+
+VERSION=${1:-}
+
+if [ -d "./src" ] && [ "$(ls -A ./src 2>/dev/null)" ]; then
+  echo "Error: The \"src\" directory is not empty. Please remove all contents within this directory and try again."
+  exit 1
+fi
+
+# Check if containers are running, start if not
+if ! bin/docker-compose ps --status running 2>/dev/null | grep -q phpfpm; then
+  bin/stop
+  bin/start --no-dev
+  [ $? != 0 ] && echo "Failed to start Docker services" && exit
+fi
+
+bin/fixowns
+
+echo "Creating Laravel project..."
+
+if [ -n "$VERSION" ]; then
+  echo "Installing Laravel version ${VERSION}..."
+  bin/clinotty composer create-project "laravel/laravel=${VERSION}" /tmp/laravel-install --no-interaction --prefer-dist
+else
+  echo "Installing latest Laravel..."
+  bin/clinotty composer create-project laravel/laravel /tmp/laravel-install --no-interaction --prefer-dist
+fi
+
+bin/clinotty bash -c 'cp -a /tmp/laravel-install/. /var/www/html/ && rm -rf /tmp/laravel-install'
+
+echo "Laravel has been downloaded to the container."
+echo "Run 'bin/copyfromcontainer --all' to copy files to src/"

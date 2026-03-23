@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+set -o errexit
+
+[ -z "$1" ] && echo "Please specify a domain name (ex. laravel.me)" && exit
+
+DOMAIN=$1
+
+if ! grep -q "$DOMAIN" /etc/hosts; then
+    echo "Your system password is needed to add an entry to /etc/hosts..."
+    echo "127.0.0.1 ::1 $DOMAIN" | sudo tee -a /etc/hosts
+fi
+
+echo "Setting APP_URL to https://${DOMAIN}/ in .env..."
+bin/clinotty sed -i "s|APP_URL=.*|APP_URL=https://${DOMAIN}|" .env
+
+echo "Generating SSL certificate..."
+bin/setup-ssl "$DOMAIN"

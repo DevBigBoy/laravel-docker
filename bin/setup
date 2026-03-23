@@ -1,0 +1,58 @@
+#!/usr/bin/env bash
+set -o errexit
+
+if [ -f "env/laravel.env" ]; then
+    source "env/laravel.env"
+fi
+
+DOMAIN=${1:-laravel.me}
+
+bin/stop
+
+echo "Building and starting containers..."
+bin/start --no-dev
+[ $? != 0 ] && echo "Failed to start Docker services" && exit
+
+echo "Downloading Laravel..."
+bin/download
+
+echo "Copying files from container to host..."
+bin/copyfromcontainer --all
+
+echo "Configuring Laravel .env file for Docker services..."
+bin/setup-install "${DOMAIN}"
+
+echo "Running database migrations..."
+bin/clinotty php artisan migrate --force
+
+echo "Generating application key..."
+bin/clinotty php artisan key:generate --force
+
+echo "Setting domain and generating SSL certificate..."
+bin/setup-domain "${DOMAIN}"
+
+echo "Fixing owner and permissions..."
+bin/fixowns
+bin/fixperms
+
+echo "Clearing and caching configuration..."
+bin/clinotty php artisan config:clear
+bin/clinotty php artisan route:clear
+bin/clinotty php artisan view:clear
+bin/clinotty php artisan cache:clear
+
+echo ""
+echo "============================================="
+echo " Docker development environment setup complete."
+echo "============================================="
+echo ""
+echo " URL:  https://${DOMAIN}/"
+echo ""
+echo " MailCatcher: http://localhost:1080"
+echo " phpMyAdmin:  http://localhost:8080"
+echo ""
+echo " DB Host:     db"
+echo " DB Name:     laravel"
+echo " DB User:     laravel"
+echo " DB Password: laraveldb"
+echo ""

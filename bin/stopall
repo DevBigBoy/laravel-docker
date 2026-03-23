@@ -1,0 +1,2 @@
+#!/usr/bin/env bash
+docker stop $(docker ps -q) 2>/dev/null

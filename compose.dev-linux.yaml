@@ -1,0 +1,18 @@
+services:
+  app:
+    volumes: &appvolumes
+      - ./images/nginx/conf/default.conf:/etc/nginx/conf.d/default.conf:cached
+      - ./images/php/8.3/conf/php.ini:/usr/local/etc/php/php.ini:cached
+      - ./src:/var/www/html:cached
+      - ssldata:/etc/nginx/certs
+
+  phpfpm:
+    volumes: *appvolumes
+
+  phpmyadmin:
+    image: linuxserver/phpmyadmin
+    env_file: env/db.env
+    ports:
+      - "8080:80"
+    depends_on:
+      - db
